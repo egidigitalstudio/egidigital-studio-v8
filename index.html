@@ -1,0 +1,48 @@
+<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EGIDIGITAL AI Video Studio</title>
+<style>body{margin:0 auto;max-width:640px;padding:16px;background:#0b1430;color:#eef;font:16px/1.5 system-ui}h1{color:#35e0ff}label{display:block;margin-top:10px}input,select,textarea,button{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid #345;background:#14204a;color:#eef}button{background:#35e0ff;color:#06102a;font-weight:700;margin-top:12px}article{border-top:1px solid #345;margin-top:16px;padding-top:12px}video,img{max-width:100%}img{width:110px;margin:2px}progress{width:100%}a{color:#35e0ff}</style></head><body>
+<h1>SELAMAT DATANG DI EGIDIGITAL</h1><details><summary>Pengaturan API Key</summary><form id="k"><input name="BANGUNWEB_BASE_URL" placeholder="API Base URL (kosongkan = router.bangunweb.com/v1)"><input type="password" name="BANGUNWEB_API_KEY" placeholder="BangunWeb API key" autocomplete="off"><input type="password" name="GEMINI_API_KEY" placeholder="Gemini API key" autocomplete="off"><input name="CF_ACCOUNT_ID" placeholder="Cloudflare Account ID" autocomplete="off"><input type="password" name="CF_API_TOKEN" placeholder="Cloudflare API token" autocomplete="off"><button>Simpan key</button></form><p id="ks"></p></details>
+<details open><summary>BangunWeb AI Router</summary><button type="button" id="tes">Test Connection</button><p id="saldo"></p><label>Model teks<select id="model"></select></label><button type="button" id="pakai">Pakai model ini</button></details><form id="f">
+<label>Ide cerita<textarea name="ide" rows="3" required></textarea></label>
+<label>Mode<select name="mode"><option value="hemat">Auto Hemat (720p)</option><option value="normal">Auto Normal (1080p)</option><option value="tinggi">Auto Kualitas Tinggi</option></select></label>
+<label>Durasi (detik, maks. 2400)<input name="durasi" type="number" min="1" max="2400" value="30"></label><p id="est"></p>
+<label>Rasio<select name="rasio"><option>9:16</option><option>16:9</option><option>1:1</option><option>4:3</option><option>4:5</option></select></label>
+<label>Gaya visual<select name="visual"></select></label><label>Struktur<select name="struktur"></select></label><label>Gaya bicara<select name="bicara"></select></label>
+<label>Bahasa<select name="bahasa"><option>Indonesia</option><option>Sunda</option><option>Jawa</option></select></label>
+<label>Suara<select name="suara"><option value="Kore">Wanita (Kore)</option><option value="Puck">Pria (Puck)</option></select></label>
+<label>Kecepatan bicara<input name="laju" type="number" min="0.6" max="1.6" step="0.1" value="1"></label>
+<label>Ciri tokoh utama (opsional)<input name="karakter"></label>
+<label><input type="checkbox" name="sub" checked style="width:auto"> Subtitle</label>
+<button>⚡ AUTO: buat naskah &amp; storyboard</button></form><p id="msg"></p><div id="list"></div>
+<script>
+const f=document.getElementById('f'),$=i=>document.getElementById(i);
+const O={visual:'2D Ghibli,Stickman putih,Sketsa manusia purba,3D kartun Pixar,Mainan balok plastik,Dokumenter,Lukisan minyak klasik,2D comic sinematik,Komik / Manhwa',struktur:'Awal → proses → jadi,Masalah → usaha → solusi,Asal-usul dan penemuan,Misteri → petunjuk → pengungkapan,Perjalanan dan petualangan,Sebab → akibat → pelajaran',bicara:'Normal (Standar),Santai ngobrol,Dokumenter serius,Misteri menegangkan,Lucu / komedi,POV kamu,Fakta cepat,Inspiratif,Dongeng anak,Tausiyah lembut,Drama emosional (dialog)'};
+for(const k in O)O[k].split(',').forEach(v=>f[k].add(new Option(v)));
+let M=[],aktif='';
+const hitung=(x,n)=>Math.round((x?.base||0)+(x?.input||0)*400+(x?.output||0)*(100+n*110));
+const taksir=n=>{const m=M.find(m=>m.id===aktif);return m?`Teks via ${m.id}: kira-kira ${hitung(m.x,n).toLocaleString('id-ID')} token (perkiraan kasar). Gambar dan suara memakai kuota Cloudflare dan Gemini.`:'Estimasi token muncul setelah Test Connection.'};
+const est=()=>{const n=Math.max(1,Math.round(f.durasi.value/{hemat:10,normal:8,tinggi:6}[f.mode.value]));$('est').textContent=`Perkiraan: 1 permintaan teks, ${n} gambar, ${n} suara. ${taksir(n)}`};f.oninput=est;est();
+const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
+f.onsubmit=async e=>{e.preventDefault();if(!confirm('Buat naskah sekarang? '+$('est').textContent))return;const r=await post('/api/jobs',{...Object.fromEntries(new FormData(f)),sub:f.sub.checked});$('msg').textContent=r.error||'Job dibuat.';refresh()};
+const el=(t,p)=>Object.assign(document.createElement(t),p);let last='';
+async function refresh(){const jobs=await fetch('/api/jobs').then(r=>r.json()),s=JSON.stringify(jobs);if(s===last)return;last=s;
+ $('list').replaceChildren(...jobs.map(j=>{const a=el('article'),base=`/files/${j.id}/`;a.append(el('b',{textContent:j.judul||j.cfg.ide.slice(0,50)}),el('div',{textContent:`${j.status} ${j.error||''} ${j.warning||''}`}),el('progress',{max:100,value:j.progress||0}));
+  if(j.status==='Selesai')a.append(el('video',{src:base+'video.mp4',controls:true}),el('a',{href:base+'video.mp4',download:'egidigital.mp4',textContent:'Download MP4'}));
+  else if(j.status==='Gagal')a.append(el('button',{textContent:'Lanjutkan',onclick:()=>confirm(j.scenes?'Lanjutkan? Naskah tidak dibuat ulang.':'Belum ada naskah. Lanjutkan bisa memakai token lagi.')&&post(`/api/jobs/${j.id}/run`,{}).then(refresh)}));
+  else if(j.status==='Menunggu persetujuan')a.append(el('p',{textContent:'Periksa naskah di bawah. Lanjutan memakai kuota gambar dan suara.'}),el('button',{textContent:'Setujui: gambar, suara, render',onclick:()=>post(`/api/jobs/${j.id}/run`,{}).then(refresh)}));
+  if(j.tokens)a.append(el('p',{textContent:`Token tertagih: ${j.tokens.toLocaleString('id-ID')} (${j.model})`}));
+  const d=el('details');d.append(el('summary',{textContent:'Naskah, gambar, suara'}));(j.scenes||[]).forEach((s,i)=>{d.append(el('p',{textContent:s.narasi}),el('small',{textContent:s.prompt}),el('br',{}),el('img',{src:base+`img_${i}.jpg`,alt:'Belum ada'}),el('a',{href:base+`aud_${i}.wav`,textContent:' suara'}))});a.append(d);return a}))}
+refresh();setInterval(refresh,3000);
+const tampil=s=>$('ks').textContent=Object.entries(s).map(([k,v])=>k+': '+(typeof v==='string'?v||'bawaan':v?'terisi':'kosong')).join(', ');
+fetch('/api/settings').then(r=>r.json()).then(tampil);
+const get=u=>fetch(u).then(r=>r.json());
+async function tes(){$('saldo').textContent='Memeriksa…';const a=await get('/api/bw/account');if(a.error)return $('saldo').textContent=a.error;
+ const[m,u,s]=await Promise.all([get('/api/bw/models'),get('/api/bw/usage'),get('/api/settings')]);
+ M=(m.error?[]:m).sort((a,b)=>hitung(a.x,8)-hitung(b.x,8));
+ aktif=s.BW_MODEL||(M.find(x=>x.id==='deepseek-v4.1-flash')||M[0])?.id||'';
+ $('model').replaceChildren(...M.map(x=>new Option(`${x.id} (${x.tier}, ±${hitung(x.x,8).toLocaleString('id-ID')} token per 8 scene)`,x.id,false,x.id===aktif)));
+ $('saldo').textContent=`Terhubung. Sisa: ${a.tokens_remaining?.toLocaleString('id-ID')} token. 7 hari: `+((u.data||[]).map(d=>`${d.day}: ${d.tokens_billed.toLocaleString('id-ID')}`).join('; ')||'belum ada pemakaian');
+ if(!s.BW_MODEL&&aktif)await post('/api/settings',{BW_MODEL:aktif});est()}
+$('tes').onclick=tes;
+$('pakai').onclick=async()=>{if(!$('model').value)return;aktif=$('model').value;await post('/api/settings',{BW_MODEL:aktif});$('saldo').textContent='Model dipakai: '+aktif;est()};
+$('k').onsubmit=async e=>{e.preventDefault();const r=await post('/api/settings',Object.fromEntries(new FormData($('k'))));if(r.error)$('ks').textContent=r.error;else{tampil(r);$('k').reset()}};
+</script></body></html>
