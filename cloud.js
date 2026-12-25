@@ -14,3 +14,4 @@ async function setKeys(o){for(const k of KEYS)if(o[k])E[k]=String(o[k]).trim();
 async function boot(dir){const b=await get('config.enc');if(b){try{const c=crypto.createDecipheriv('aes-256-gcm',secret(),b.subarray(0,12));c.setAuthTag(b.subarray(12,28));for(const[k,v]of Object.entries(JSON.parse(Buffer.concat([c.update(b.subarray(28)),c.final()]))))if(v)E[k]=v}catch{console.log('API key tersimpan tidak bisa dibuka (password berubah?). Isi ulang.')}}
  const ix=await get('index.json');if(ix)for(const id of JSON.parse(ix))await pull(dir,id+'/job.json')}
 module.exports={put,pull,boot,setKeys,status:()=>({...Object.fromEntries(KEYS.map(k=>[k,['BANGUNWEB_BASE_URL','BW_MODEL'].includes(k)?E[k]||'':!!E[k]])),storage:!!on()})};
+module.exports.del=async key=>{if(on())await fetch(url(key),{method:'DELETE',headers:head()})};

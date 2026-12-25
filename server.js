@@ -2,6 +2,7 @@ const http=require('http'),fs=require('fs'),path=require('path'),{spawn}=require
 const BW=require('./bw'),C=require('./cloud'),crypto=require('crypto');
 const E=process.env,PORT=E.PORT||3000,JOBS=path.join(__dirname,'jobs');fs.mkdirSync(JOBS,{recursive:true});
 const MODE={hemat:{res:480,len:10,steps:4},normal:{res:720,len:8,steps:4},tinggi:{res:1080,len:6,steps:8}};
+const STYLE={'2D Ghibli':'soft hand-painted 2D anime, lush watercolor backgrounds, warm light','Stickman putih':'white stick figures, thick clean lines, flat dark background, minimal','Sketsa manusia purba':'prehistoric cave painting, ochre and charcoal pigments on rough rock','3D kartun Pixar':'polished 3D family animation, rounded characters, soft global illumination','Mainan balok plastik':'plastic toy brick diorama, studs, macro photography','Dokumenter':'realistic documentary photograph, natural light','Lukisan minyak klasik':'classical oil painting, visible brushwork, chiaroscuro','2D comic sinematik':'cinematic 2D comic, bold ink, dramatic lighting','Komik / Manhwa':'korean manhwa, crisp linework, cel shading'};
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 async function api(url,headers,body){
  for(let k=0;;k++){const r=await fetch(url,{method:'POST',headers:{'content-type':'application/json',...headers},body:JSON.stringify(body),signal:AbortSignal.timeout(180000)});
@@ -32,7 +33,7 @@ async function pipeline(id){
  try{
   if(!j.scenes){step('Membuat naskah dan scene',5);
    const n=Math.max(1,Math.round(c.durasi/m.len));
-   const prompt=`Buat naskah video berbahasa ${c.bahasa}. Ide: ${c.ide}. Gaya bicara: ${c.bicara}. Struktur: ${c.struktur}. Pembukaan harus menarik. Tepat ${n} scene, total narasi sekitar ${Math.round(c.durasi*2.2)} kata. Balas JSON {"judul":"","karakter":"ciri visual tetap tokoh utama dalam bahasa Inggris","scenes":[{"narasi":"","prompt":"prompt gambar bahasa Inggris, tanpa teks di gambar"}]}. Balas hanya JSON.`;
+   const prompt=`Buat naskah video berbahasa ${c.bahasa}. Ide: ${c.ide}. Gaya bicara: ${c.bicara}. Struktur: ${c.struktur}. Sapaan penonton: ${c.sapaan||'netral'}. Pembukaan harus menarik. Tepat ${n} scene, total narasi sekitar ${Math.round(c.durasi*2.2)} kata. Balas JSON {"judul":"","karakter":"ciri visual tetap tokoh utama dalam bahasa Inggris","scenes":[{"narasi":"","prompt":"prompt gambar bahasa Inggris, tanpa teks di gambar"}]}. Balas hanya JSON.`;
    let r;
    if(E.BANGUNWEB_API_KEY){
     // balasan disimpan dulu, sehingga token yang sudah terbayar tidak hilang
@@ -41,26 +42,28 @@ async function pipeline(id){
    }else r=await P.text(prompt);
    if(!r.scenes?.length)throw Error('AI tidak mengembalikan scene');Object.assign(j,{judul:r.judul,karakter:c.karakter||r.karakter,scenes:r.scenes,seed:Math.floor(Math.random()*1e9)});delete j.raw;step('Menunggu persetujuan',10);return}
   const [a,b]=c.rasio.split(':'),k=m.res/Math.min(a,b),W=Math.round(a*k/2)*2,H=Math.round(b*k/2)*2,N=j.scenes.length;
+  j.scenes.forEach((s,i)=>s.id??=i);save(j);
   for(const[i,s]of j.scenes.entries()){
    step(`Gambar ${i+1}/${N}`,10+30*i/N);
-   await make(`img_${i}.jpg`,async t=>fs.writeFileSync(path.join(dir,t),await P.image(`${c.visual} style. ${s.prompt}. Main character: ${j.karakter}`,j.seed,m.steps)));
+   await make(`img_${s.id}.jpg`,async t=>fs.writeFileSync(path.join(dir,t),await P.image(`${STYLE[c.visual]||c.visual}. ${s.prompt}. Main character: ${j.karakter}`,j.seed,m.steps)));
    step(`Suara ${i+1}/${N}`,40+30*i/N);
-   await make(`aud_${i}.wav`,async t=>{const buf=await P.tts(s.narasi,c.suara),wav=buf.subarray(0,4).toString()==='RIFF';fs.writeFileSync(path.join(dir,'raw'),buf);await ff(dir,...(wav?[]:['-f','s16le','-ar','24000','-ac','1']),'-i','raw','-af','atempo='+c.laju,t)});
+   await make(`aud_${s.id}.wav`,async t=>{const buf=await P.tts(s.narasi,c.suara),wav=buf.subarray(0,4).toString()==='RIFF';fs.writeFileSync(path.join(dir,'raw'),buf);await ff(dir,...(wav?[]:['-f','s16le','-ar','24000','-ac','1']),'-i','raw','-af','atempo='+c.laju,t)});
   }
   for(const[i,s]of j.scenes.entries()){
    step(`Render scene ${i+1}/${N}`,70+25*i/N);
-   await make(`clip_${i}.mp4`,async t=>{const d=await dur(dir,`aud_${i}.wav`)+0.3,f=Math.ceil(d*30),z=i%2?`1.12-0.12*on/${f}`:`1+0.12*on/${f}`;
+   await make(`clip_${s.id}.mp4`,async t=>{const d=await dur(dir,`aud_${s.id}.wav`)+0.3,f=Math.ceil(d*30),z=i%2?`1.12-0.12*on/${f}`:`1+0.12*on/${f}`;
     fs.writeFileSync(path.join(dir,'s.srt'),srt(s.narasi,d));
-    await ff(dir,'-i',`img_${i}.jpg`,'-i',`aud_${i}.wav`,'-filter_complex',`[0]scale=${W*SS}:${H*SS}:force_original_aspect_ratio=increase,crop=${W*SS}:${H*SS},zoompan=z='${z}':d=${f}:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=${W}x${H}:fps=30,fade=in:d=0.3,fade=out:st=${d-0.3}:d=0.3${c.sub?',subtitles=s.srt':''}[v];[1]apad[a]`,'-map','[v]','-map','[a]','-t',String(d),'-c:v','libx264','-preset','ultrafast','-threads','1','-pix_fmt','yuv420p','-c:a','aac','-ar','44100','-ac','2',t)});
+    await ff(dir,'-i',`img_${s.id}.jpg`,'-i',`aud_${s.id}.wav`,'-filter_complex',`[0]scale=${W*SS}:${H*SS}:force_original_aspect_ratio=increase,crop=${W*SS}:${H*SS},zoompan=z='${z}':d=${f}:x='iw/2-iw/zoom/2':y='ih/2-ih/zoom/2':s=${W}x${H}:fps=30,fade=in:d=0.3,fade=out:st=${d-0.3}:d=0.3${c.sub?',subtitles=s.srt':''}${c.wm?',drawtext=text=EGIDIGITAL:fontcolor=white@0.7:fontsize=h/40:x=w-tw-20:y=20':''}[v];[1]apad[a]`,'-map','[v]','-map','[a]','-t',String(d),'-c:v','libx264','-preset','ultrafast','-threads','1','-pix_fmt','yuv420p','-c:a','aac','-ar','44100','-ac','2',t)});
   }
   step('Menggabungkan video',96);
-  fs.writeFileSync(path.join(dir,'list.txt'),j.scenes.map((_,i)=>`file 'clip_${i}.mp4'`).join('\n'));
+  fs.writeFileSync(path.join(dir,'list.txt'),j.scenes.map(s=>`file 'clip_${s.id}.mp4'`).join('\n'));
   const music=path.join(__dirname,'music.mp3');
   await ff(dir,'-f','concat','-safe','0','-i','list.txt',...(fs.existsSync(music)?['-stream_loop','-1','-i',music,'-filter_complex','[1:a]volume=0.12[m];[0:a][m]amix=duration=first:normalize=0[a]','-map','0:v','-map','[a]','-c:v','copy','-c:a','aac']:['-c','copy']),'video.mp4');
   await C.put(id+'/video.mp4',fs.readFileSync(path.join(dir,'video.mp4'))).catch(e=>{j.warning='Video tidak tersimpan di cloud, segera download. '+e.message});
   step('Selesai',100);
  }catch(e){Object.assign(j,{status:'Gagal',error:e.message});save(j)}
 }
+const PR=require('./project')(JOBS,load,save);
 let queue=Promise.resolve();const busy=new Set();
 const enqueue=id=>{if(busy.has(id))return;busy.add(id);const j=load(id);j.status='Antre';save(j);queue=queue.then(()=>pipeline(id)).finally(()=>busy.delete(id))};
 const hash=t=>crypto.createHash('sha256').update(t).digest();
@@ -74,11 +77,17 @@ const server=http.createServer(async(q,res)=>{
  if(u==='/api/settings'&&q.method==='GET')return send(C.status());
  if(q.method==='GET'&&/^\/api\/bw\/(models|account|usage)$/.test(u)){try{return send(await BW[u.split('/')[3]]())}catch(e){return send({error:e.message},502)}}
  if(q.method==='POST'){
-  if(q.headers['content-type']!=='application/json')return send({},415);
+  if(!up&&q.headers['content-type']!=='application/json')return send({},415);
+  const up=u.match(/^\/api\/jobs\/(\d+)\/image\/(\d+)$/);
+  if(up){if(q.headers['content-type']!=='image/jpeg')return send({},415);const parts=[];let size=0;q.on('data',d=>{size+=d.length;if(size>5e6)return q.destroy();parts.push(d)});
+   return q.on('end',async()=>{try{if(busy.has(up[1]))throw Error('Project sedang diproses');await PR.image(up[1],up[2],Buffer.concat(parts));send({})}catch(e){send({error:e.message},400)}})}
   let body='';q.on('data',d=>{body+=d;if(body.length>2e4)q.destroy()});
   return q.on('end',async()=>{try{
    if(u==='/api/settings'){const k=JSON.parse(body);if(k.BANGUNWEB_BASE_URL&&!BW.HOSTS.includes(k.BANGUNWEB_BASE_URL.trim()))return send({error:'Base URL harus salah satu: '+BW.HOSTS.join(' atau ')},400);await C.setKeys(k);return send(C.status())}
-   if((m=u.match(/^\/api\/jobs\/(\d+)\/run$/))){enqueue(m[1]);return send({id:m[1]})}
+   if((m=u.match(/^\/api\/jobs\/(\d+)\/(run|scene|delete|duplicate)$/))){const[,id,act]=m;
+    if(act==='run'){enqueue(id);return send({id})}
+    if(busy.has(id))return send({error:'Project sedang diproses'},409);
+    await(act==='scene'?PR.edit(id,JSON.parse(body)):act==='delete'?PR.remove(id):PR.duplicate(id));return send({id})}
    const c=JSON.parse(body);c.durasi=+c.durasi;c.laju=Math.min(1.6,Math.max(.6,+c.laju||1));
    if(!c.ide||!(c.durasi>=1&&c.durasi<=2400)||!MODE[c.mode]||!/^(16:9|1:1|4:3|9:16|4:5)$/.test(c.rasio))return send({error:'Isian tidak valid'},400);
    const id=String(Date.now());fs.mkdirSync(path.join(JOBS,id));save({id,cfg:c});await C.put('index.json',JSON.stringify([...new Set([...fs.readdirSync(JOBS),id])].filter(x=>/^\d+$/.test(x))));enqueue(id);send({id})
