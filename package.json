@@ -1,0 +1,13 @@
+{
+  "name": "egidigital-studio",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": { "dev": "next dev", "build": "next build", "start": "next start" },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "next": "^15.2.4",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  },
+  "devDependencies": { "typescript": "^5.8.2", "@types/node": "^22.13.10", "@types/react": "^19.0.10" }
+}
