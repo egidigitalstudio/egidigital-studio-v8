@@ -1,22 +1,25 @@
-# Egidigital Studio AI Video Generator — Starter
+# EGIDIGITAL AI Video Studio
+Butuh Python 3.10+ dan FFmpeg (ffmpeg, ffprobe di PATH, dengan libass untuk subtitle).
 
-Starter website berbasis Next.js untuk Vercel. Berisi landing page dan form prompt video.
+    pip install -r requirements.txt
+    uvicorn app:app
 
-## Catatan penting
-Form ini belum menghasilkan file video. Untuk generasi video nyata, integrasikan API/model video (misalnya provider yang menyediakan text-to-video). API key harus disimpan sebagai environment variable di Vercel, jangan ditaruh di kode browser.
+Buka http://127.0.0.1:8000
 
-## Jalankan di komputer
-1. Install Node.js versi LTS.
-2. Ekstrak folder ini.
-3. Buka terminal di folder project lalu jalankan:
-   `npm install`
-   `npm run dev`
-4. Buka http://localhost:3000
+## Konfigurasi
+Salin .env.example menjadi .env lalu isi key (jangan bagikan file .env). Alternatif: environment variable.
+- ANTHROPIC_API_KEY: ide dan naskah AI (berbayar). Opsional ANTHROPIC_MODEL.
+- GEMINI_API_KEY: gambar AI (umumnya berbayar). Opsional GEMINI_IMAGE_MODEL.
+- Suara: edge-tts, tanpa key, layanan tidak resmi, butuh internet.
 
-## Deploy lewat GitHub + Vercel
-1. Upload seluruh file/folder ini ke repository GitHub `egidigital-studio-v8` (bukan hanya README).
-2. Di Vercel, pilih Add New Project lalu Import repository tersebut.
-3. Framework Next.js biasanya terdeteksi otomatis. Klik Deploy.
+## Deploy (VPS Linux, disarankan min. 2 vCPU, 4 GB RAM)
+1. Pasang Docker. Arahkan DNS domain (A record) ke IP server. Buka port 80 dan 443.
+2. cp .env.example .env, isi API key, INVITE_CODE, DOMAIN.
+3. docker compose up -d --build   (HTTPS otomatis oleh Caddy)
+4. Update: ganti kode, ulangi perintah 3. Log: docker compose logs -f app
+5. Backup: docker compose stop app && docker compose cp app:/app/data ./backup && docker compose start app
 
-## Neon
-DATABASE_URL dari Neon belum digunakan di starter ini. Langkah berikutnya adalah menambahkan route server, tabel riwayat prompt, lalu menghubungkan provider video AI.
+## Admin
+docker compose exec app python auth.py EMAIL credit 50
+docker compose exec app python auth.py EMAIL password PASSWORDBARU
+docker compose exec app python auth.py EMAIL claim   (ambil alih proyek lama V4)

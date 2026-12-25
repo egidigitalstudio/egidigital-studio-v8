@@ -1,0 +1,16 @@
+services:
+  app:
+    build: .
+    env_file: .env
+    environment: {COOKIE_SECURE: "1", INVITE_CODE: "${INVITE_CODE:?isi INVITE_CODE di .env}"}
+    volumes: [data:/app/data]
+    restart: unless-stopped
+    mem_limit: 3g
+  caddy:
+    image: caddy:2
+    ports: ["80:80", "443:443"]
+    command: caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
+    environment: {DOMAIN: "${DOMAIN:?isi DOMAIN di .env}"}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", caddy:/data]
+    restart: unless-stopped
+volumes: {data: {}, caddy: {}}

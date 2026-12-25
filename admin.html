@@ -1,0 +1,13 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EGIDIGITAL AI Video Studio V4</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0c0d;--panel:#19191c;--ink:#f5f3f0;--o:#ff7a1a}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f4f4f5;--panel:#fff;--ink:#161616;--o:#c95300}}
+body{margin:0 auto;max-width:720px;padding:16px;background:var(--bg);color:var(--ink);font:16px system-ui}
+h1{font-size:1.7rem;margin:8px 0}section{background:var(--panel);padding:16px;margin:16px 0;border-top:3px solid var(--o)}
+input,textarea,select,button{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:6px 0;border:1px solid #8886;border-radius:6px;background:var(--bg);color:var(--ink)}
+button{background:var(--o);color:#111;font-weight:700;border:0;cursor:pointer}progress,video{width:100%;accent-color:var(--o)}
+nav a{color:var(--o);margin-right:14px;display:inline-block}img{max-width:100%}.r{display:flex;gap:6px}label{display:block}input[type=checkbox]{width:auto}
+</style><h1>Admin</h1><section><form id="f"><input name="email" placeholder="Email pengguna" required><input name="credits" type="number" value="0" aria-label="Tambah kredit"><input name="password" type="password" placeholder="Password baru (opsional)"><button>Simpan</button></form><p id="m"></p></section><pre id="u"></pre>
+<script>async function load(){const r=await fetch('/api/admin/users'),j=await r.json();u.textContent=r.ok?j.map(x=>x.email+'  '+x.credits+' kredit').join('\n'):j.detail}
+f.onsubmit=async e=>{e.preventDefault();const d=Object.fromEntries(new FormData(f));d.credits=+d.credits;const r=await fetch('/api/admin/update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)});m.textContent=r.ok?'Tersimpan':'Gagal';load()};load()</script></html>

@@ -1,7 +1,9 @@
-FROM node:22-slim
-RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu-core && rm -rf /var/lib/apt/lists/*
+FROM python:3.12-slim
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-dejavu && rm -rf /var/lib/apt/lists/*
 WORKDIR /app
-COPY . .
-RUN mkdir -p jobs && chown node jobs
-USER node
-CMD ["node","server.js"]
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt
+COPY *.py *.html ./
+RUN useradd -m app && mkdir data && chown app data
+USER app
+CMD uvicorn app:app --host 0.0.0.0 --port ${PORT:-8000} --proxy-headers --forwarded-allow-ips '*'

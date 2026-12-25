@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: egidigital-studio
+    runtime: docker
+    plan: free
+    envVars:
+      - {key: LITE, value: "1"}
+      - {key: COOKIE_SECURE, value: "1"}
+      - {key: FREE_CREDITS, value: "10"}
+      - {key: MAX_PROJECTS, value: "5"}
+      - {key: MAX_STORAGE_MB, value: "50"}
+      - {key: DATABASE_URL, sync: false}
+      - {key: INVITE_CODE, sync: false}
+      - {key: ADMIN_EMAIL, sync: false}
+      - {key: ANTHROPIC_API_KEY, sync: false}
+      - {key: GEMINI_API_KEY, sync: false}

@@ -1,0 +1,17 @@
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EGIDIGITAL AI Video Studio V4</title>
+<style>
+:root{color-scheme:dark;--bg:#0c0c0d;--panel:#19191c;--ink:#f5f3f0;--o:#ff7a1a}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#f4f4f5;--panel:#fff;--ink:#161616;--o:#c95300}}
+body{margin:0 auto;max-width:720px;padding:16px;background:var(--bg);color:var(--ink);font:16px system-ui}
+h1{font-size:1.7rem;margin:8px 0}section{background:var(--panel);padding:16px;margin:16px 0;border-top:3px solid var(--o)}
+input,textarea,select,button{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:6px 0;border:1px solid #8886;border-radius:6px;background:var(--bg);color:var(--ink)}
+button{background:var(--o);color:#111;font-weight:700;border:0;cursor:pointer}progress,video{width:100%;accent-color:var(--o)}
+nav a{color:var(--o);margin-right:14px;display:inline-block}img{max-width:100%}.r{display:flex;gap:6px}label{display:block}input[type=checkbox]{width:auto}
+</style>
+<h1>EGIDIGITAL AI VIDEO STUDIO</h1><p>Ubah Ide Menjadi Video Profesional dengan AI</p>
+<section><form id="f"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Password (min. 8 karakter)" required><input name="invite" placeholder="Kode undangan (hanya untuk daftar)">
+<button value="login">Masuk</button><button value="register">Daftar</button></form><p id="m" role="status"></p></section>
+<p><small>Privasi: kami menyimpan email, password (di-hash), dan file proyek Anda. Teks dan gambar dikirim ke penyedia AI (Anthropic, Google, layanan suara Microsoft) untuk diproses. Anda dapat menghapus akun beserta proyek kapan saja. Ini layanan uji coba; simpan salinan video Anda. Lupa password? Hubungi admin.</small></p>
+<script>f.onsubmit=async e=>{e.preventDefault();const r=await fetch('/api/auth/'+e.submitter.value,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.fromEntries(new FormData(f)))});
+if(r.ok)location='/';else{const j=await r.json();m.textContent=typeof j.detail=='string'?j.detail:'Periksa isian'}}</script></html>
