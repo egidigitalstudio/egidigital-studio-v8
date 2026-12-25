@@ -1,71 +1,90 @@
-<!doctype html><html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>EGIDIGITAL AI Video Studio</title>
-<style>body{margin:0 auto;max-width:720px;padding:16px 16px 90px;background:#050a1c;color:#eef;font:16px/1.5 system-ui}h1{color:#35e0ff;margin:0}label{display:block;margin-top:10px}input,select,textarea,button{width:100%;box-sizing:border-box;font:inherit;padding:10px;border-radius:8px;border:1px solid #345;background:#14204a;color:#eef}button{background:#35e0ff;color:#06102a;font-weight:700;margin-top:10px}article{border-top:1px solid #345;margin-top:16px;padding-top:12px}video,img{max-width:100%}img{max-height:220px}progress,audio{width:100%}a{color:#35e0ff}[hidden]{display:none!important}nav{position:fixed;left:0;right:0;bottom:0;display:flex;gap:4px;padding:6px;background:#0b1430}nav button{margin:0;padding:10px 0;background:none;color:#eef}nav button[aria-current=true]{background:#35e0ff;color:#06102a}</style></head><body>
-<h1>SELAMAT DATANG DI EGIDIGITAL</h1><p>Ubah ide sederhana menjadi video AI.</p><p id="msg" role="status"></p>
-<form id="f" novalidate><section data-t="Setting">
-<label>Ide cerita<textarea name="ide" rows="3"></textarea></label>
-<label>Durasi (detik, maks. 2400)<input name="durasi" type="number" min="1" max="2400" value="30"></label><input type="range" id="geser" min="1" max="2400" value="30" aria-label="Geser durasi">
-<label>Rasio<select name="rasio"><option>9:16</option><option>16:9</option><option>1:1</option><option>4:3</option><option>4:5</option></select></label>
-<label>Gaya visual<select name="visual"></select></label><label>Struktur<select name="struktur"></select></label><label>Gaya bicara<select name="bicara"></select></label>
-<label>Sapaan<select name="sapaan"><option>Netral</option><option>Kamu</option><option>Anda</option><option>Bro</option><option>Teman-teman</option><option>Saudara</option></select></label>
-<label>Bahasa<select name="bahasa"><option>Indonesia</option><option>Sunda</option><option>Jawa</option></select></label>
-<label>Ciri tokoh utama (opsional)<input name="karakter"></label></section>
-<section data-t="Audio"><label>Suara<select name="suara"><option value="Kore">Wanita (Kore)</option><option value="Puck">Pria (Puck)</option></select></label>
-<label>Kecepatan bicara<input name="laju" type="number" min="0.6" max="1.6" step="0.1" value="1"></label><div id="suara"></div></section>
-<section data-t="Auto"><label>Mode<select name="mode"><option value="hemat">Auto Hemat (480p)</option><option value="normal">Auto Normal (720p)</option><option value="tinggi">Auto Kualitas Tinggi (1080p)</option></select></label>
-<label><input type="checkbox" name="sub" checked style="width:auto"> Subtitle</label><label><input type="checkbox" name="wm" checked style="width:auto"> Watermark</label>
-<p id="est"></p><button>⚡ AUTO: buat naskah &amp; storyboard</button></section></form>
-<section data-t="Auto"><details><summary>Pengaturan API Key</summary><form id="k"><input name="BANGUNWEB_BASE_URL" placeholder="API Base URL (kosongkan = router.bangunweb.com/v1)"><input type="password" name="BANGUNWEB_API_KEY" placeholder="BangunWeb API key" autocomplete="off"><input type="password" name="GEMINI_API_KEY" placeholder="Gemini API key" autocomplete="off"><input name="CF_ACCOUNT_ID" placeholder="Cloudflare Account ID" autocomplete="off"><input type="password" name="CF_API_TOKEN" placeholder="Cloudflare API token" autocomplete="off"><button>Simpan key</button></form><p id="ks"></p></details>
-<details open><summary>BangunWeb AI Router</summary><button type="button" id="tes">Test Connection</button><p id="saldo"></p><label>Model teks<select id="model"></select></label><button type="button" id="pakai">Pakai model ini</button></details></section>
-<section data-t="Gambar"><div id="scenes"></div></section><section data-t="Video"><div id="list"></div></section><nav></nav>
+<!doctype html><html lang="id"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>EGIDIGITAL AI Video Studio </title>
+<style>
+:root{color-scheme:dark;--bg:#060b16;--panel:#0e1729;--ink:#eaf2ff;--c:#22d3ee;--on:#04121a}
+@media(prefers-color-scheme:light){:root{color-scheme:light;--bg:#eef3fa;--panel:#fff;--ink:#0b1730;--c:#0369a1;--on:#fff}}
+body{margin:0 auto;max-width:760px;padding:16px 16px 90px;background:var(--bg);color:var(--ink);font:16px system-ui}
+h1{font-size:1.8rem;line-height:1.2}section{background:var(--panel);padding:16px;margin:14px 0;border-radius:12px}
+input,textarea,select,button{width:100%;box-sizing:border-box;font:inherit;padding:10px;margin:6px 0;border:1px solid #8885;border-radius:8px;background:var(--bg);color:var(--ink)}
+button{background:var(--c);color:var(--on);font-weight:700;border:0;cursor:pointer}progress,video{width:100%;accent-color:var(--c)}
+img{max-width:100%}.r{display:flex;gap:6px}label{display:block}input[type=checkbox]{width:auto}a{color:var(--c)}[hidden]{display:none!important}
+nav{position:fixed;inset:auto 0 0;display:flex;background:var(--panel);padding:4px 4px calc(4px + env(safe-area-inset-bottom));z-index:2}
+nav button{background:none;color:var(--ink);margin:0;padding:12px 2px}nav button[aria-current=true]{color:var(--c);box-shadow:inset 0 3px var(--c)}
+.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.cards button{height:76px;margin:0;color:#fff;text-shadow:0 1px 4px #000;border:3px solid transparent;font-size:.85rem}.cards .on{border-color:var(--c)}
+@media(min-width:1100px){nav{inset:16px auto auto 16px;flex-direction:column;width:150px;border-radius:12px}}
+</style>
+<h1>Ubah ide sederhana menjadi video AI profesional.</h1>
+<p>Selamat datang di EGIDIGITAL. Studio untuk naskah, karakter, gambar, audio, dan video dalam satu aplikasi.</p>
+<p id="api"></p><p id="me"></p><div class="r"><button id="out_">Keluar</button><button id="bye">Hapus akun</button></div>
+<div class="r"><select id="lib"></select><button id="new">Proyek baru</button></div>
+<div class="r"><button id="dup">Duplikat</button><button id="del">Hapus</button></div><label>Impor proyek ZIP<input id="imp" type="file" accept=".zip"></label>
+<p id="msg" role="status"></p>
+<nav id="nav"></nav>
+<div id="t0"><section id="s1"></section></div><div id="t1" hidden><section id="s3"></section></div><div id="t2" hidden><section id="s5"></section></div>
+<div id="t3" hidden><select id="flt"><option value="">Semua scene</option><option value="0">Belum ada gambar</option><option value="1">Siap</option></select><div id="s2"></div></div><div id="t4" hidden><section id="s4"></section></div>
 <script>
-const f=document.getElementById('f'),$=i=>document.getElementById(i);
-const O={visual:'2D Ghibli,Stickman putih,Sketsa manusia purba,3D kartun Pixar,Mainan balok plastik,Dokumenter,Lukisan minyak klasik,2D comic sinematik,Komik / Manhwa',struktur:'Awal → proses → jadi,Masalah → usaha → solusi,Asal-usul dan penemuan,Misteri → petunjuk → pengungkapan,Perjalanan dan petualangan,Sebab → akibat → pelajaran',bicara:'Normal (Standar),Santai ngobrol,Dokumenter serius,Misteri menegangkan,Lucu / komedi,POV kamu,Fakta cepat,Inspiratif,Dongeng anak,Tausiyah lembut,Drama emosional (dialog)'};
-for(const k in O)O[k].split(',').forEach(v=>f[k].add(new Option(v)));
-let M=[],aktif='';
-const hitung=(x,n)=>Math.round((x?.base||0)+(x?.input||0)*400+(x?.output||0)*(100+n*110));
-const taksir=n=>{const m=M.find(m=>m.id===aktif);return m?`Teks via ${m.id}: kira-kira ${hitung(m.x,n).toLocaleString('id-ID')} token (perkiraan kasar). Gambar dan suara memakai kuota Cloudflare dan Gemini.`:'Estimasi token muncul setelah Test Connection.'};
-const est=()=>{const n=Math.max(1,Math.round(f.durasi.value/{hemat:10,normal:8,tinggi:6}[f.mode.value]));$('est').textContent=`Perkiraan: 1 permintaan teks, ${n} gambar, ${n} suara. ${taksir(n)}`};f.oninput=e=>{if(e.target===f.durasi)$('geser').value=f.durasi.value;est()};$('geser').oninput=()=>{f.durasi.value=$('geser').value;est()};est();
-const post=(u,b)=>fetch(u,{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(b)}).then(r=>r.json());
-f.onsubmit=async e=>{e.preventDefault();if(!f.ide.value.trim())return tab('Setting',$('msg').textContent='Isi ide dulu.');if(!confirm('Buat naskah sekarang? '+$('est').textContent))return;
- const r=await post('/api/jobs',{...Object.fromEntries(new FormData(f)),sub:f.sub.checked,wm:f.wm.checked});$('msg').textContent=r.error||'Job dibuat.';if(r.id){sel=r.id;tab('Video')}refresh()};
-const el=(t,p={})=>Object.assign(document.createElement(t),p);
-const btn=(t,fn)=>el('button',{type:'button',textContent:t,onclick:fn});
-let last='',sel='';
-const tabs=['Setting','Audio','Auto','Gambar','Video'];
-function tab(n){document.querySelectorAll('[data-t]').forEach(s=>s.hidden=s.dataset.t!==n);[...document.querySelector('nav').children].forEach(b=>b.setAttribute('aria-current',b.textContent===n))}
-tabs.forEach(t=>document.querySelector('nav').append(btn(t,()=>tab(t))));tab('Setting');
-async function act(url,body){const r=await post(url,body||{});$('msg').textContent=r.error||'';last='';refresh()}
-function upload(j,s,file){const m=new Image();m.onload=()=>{const k=Math.min(1,1920/Math.max(m.width,m.height)),c=el('canvas',{width:m.width*k,height:m.height*k});c.getContext('2d').drawImage(m,0,0,c.width,c.height);
- c.toBlob(async b=>{const r=await fetch(`/api/jobs/${j.id}/image/${s.id??j.scenes.indexOf(s)}`,{method:'POST',headers:{'content-type':'image/jpeg'},body:b}).then(r=>r.json());$('msg').textContent=r.error||'Gambar diganti.';last='';refresh()},'image/jpeg',.9)};m.src=URL.createObjectURL(file)}
-function editor(j){const box=$('scenes'),snd=$('suara');snd.replaceChildren();
- if(!j?.scenes)return box.replaceChildren(el('p',{textContent:'Belum ada scene. Buat naskah di menu Auto.'}));
- const ready=['Selesai','Gagal','Menunggu persetujuan'].includes(j.status);
- box.replaceChildren(el('h2',{textContent:j.judul||'Storyboard'}),...j.scenes.map((s,i)=>{const sid=s.id??i,a=el('article'),n=el('textarea',{rows:3,value:s.narasi,ariaLabel:'Narasi'}),p=el('textarea',{rows:3,value:s.prompt,ariaLabel:'Prompt gambar'}),u=`/api/jobs/${j.id}/scene`,f2=el('input',{type:'file',accept:'image/*',ariaLabel:'Upload gambar',onchange:()=>upload(j,s,f2.files[0])});
-  a.append(el('b',{textContent:'Scene '+(i+1)}),el('img',{src:`/files/${j.id}/img_${sid}.jpg?${Date.now()}`,alt:'Gambar belum ada'}),n,p);
-  if(ready&&s.id!==undefined)a.append(f2,btn('Simpan perubahan',()=>act(u,{sid,narasi:n.value,prompt:p.value})),btn('Buat ulang gambar',()=>act(u,{sid,regen:'img'})),btn('Buat ulang suara',()=>act(u,{sid,regen:'aud'})),btn('Hapus scene',()=>confirm('Hapus scene ini?')&&act(u,{sid,hapus:true})));
-  snd.append(el('p',{textContent:'Scene '+(i+1)}),el('audio',{controls:true,preload:'none',src:`/files/${j.id}/aud_${sid}.wav?${Date.now()}`}));return a}))}
-async function refresh(){const jobs=await fetch('/api/jobs').then(r=>r.json()),s=JSON.stringify(jobs)+sel;if(s===last)return;last=s;
- const cur=jobs.find(j=>j.id===sel)||jobs[0];editor(cur);
- $('list').replaceChildren(...jobs.map(j=>{const a=el('article'),u=`/files/${j.id}/video.mp4`,api=`/api/jobs/${j.id}/`;
-  a.append(el('b',{textContent:j.judul||j.cfg.ide.slice(0,50)}),el('div',{textContent:`${j.status} ${j.error||''} ${j.warning||''}`}),el('progress',{max:100,value:j.progress||0}));
-  if(j.tokens)a.append(el('div',{textContent:`Token tertagih: ${j.tokens} (${j.model})`}));
-  if(j.status==='Selesai')a.append(el('video',{src:u,controls:true,preload:'metadata'}),el('a',{href:u,download:'egidigital.mp4',textContent:'Download MP4'}));
-  if(j.status==='Menunggu persetujuan')a.append(btn('Setujui: gambar, suara, render',()=>act(api+'run')));
-  if(j.status==='Gagal')a.append(btn('Lanjutkan',()=>confirm(j.scenes?'Lanjutkan? Naskah tidak dibuat ulang.':'Lanjutkan bisa memakai token lagi.')&&act(api+'run')));
-  a.append(btn('Buka storyboard',()=>{sel=j.id;tab('Gambar');last='';refresh()}),btn('Duplikasi',()=>act(api+'duplicate')),btn('Hapus project',()=>confirm('Hapus permanen?')&&act(api+'delete')));return a}))}
-
-const tampil=s=>$('ks').textContent=Object.entries(s).map(([k,v])=>k+': '+(typeof v==='string'?v||'bawaan':v?'terisi':'kosong')).join(', ');
-fetch('/api/settings').then(r=>r.json()).then(tampil);
-const get=u=>fetch(u).then(r=>r.json());
-async function tes(){$('saldo').textContent='Memeriksa…';const a=await get('/api/bw/account');if(a.error)return $('saldo').textContent=a.error;
- const[m,u,s]=await Promise.all([get('/api/bw/models'),get('/api/bw/usage'),get('/api/settings')]);
- M=(m.error?[]:m).sort((a,b)=>hitung(a.x,8)-hitung(b.x,8));
- aktif=s.BW_MODEL||(M.find(x=>x.id==='deepseek-v4.1-flash')||M[0])?.id||'';
- $('model').replaceChildren(...M.map(x=>new Option(`${x.id} (${x.tier}, ±${hitung(x.x,8).toLocaleString('id-ID')} token per 8 scene)`,x.id,false,x.id===aktif)));
- $('saldo').textContent=`Terhubung. Sisa: ${a.tokens_remaining?.toLocaleString('id-ID')} token. 7 hari: `+((u.data||[]).map(d=>`${d.day}: ${d.tokens_billed.toLocaleString('id-ID')}`).join('; ')||'belum ada pemakaian');
- if(!s.BW_MODEL&&aktif)await post('/api/settings',{BW_MODEL:aktif});est()}
-$('tes').onclick=tes;
-$('pakai').onclick=async()=>{if(!$('model').value)return;aktif=$('model').value;await post('/api/settings',{BW_MODEL:aktif});$('saldo').textContent='Model dipakai: '+aktif;est()};
-$('k').onsubmit=async e=>{e.preventDefault();const r=await post('/api/settings',Object.fromEntries(new FormData($('k'))));if(r.error)$('ks').textContent=r.error;else{tampil(r);$('k').reset()}};
-refresh();setInterval(refresh,3000);
-</script></body></html>
+const $=id=>document.getElementById(id);let p,timer,saving;
+async function api(u,o){const r=await fetch('/api/projects'+u,o);if(r.status==401)location='/login';j=await r.json().catch(()=>({detail:'Server error'}));me();if(!r.ok){say(typeof j.detail=='string'?j.detail:'Periksa isian');throw 0}return j}
+const json=(method,b)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(b)});
+const say=t=>$('msg').textContent=t;
+function el(tag,props,parent){const e=Object.assign(document.createElement(tag),props);parent.append(e);return e}
+async function save(){clearTimeout(saving);await api('/'+p.id,json('PUT',p));say('Tersimpan')}
+function touch(){clearTimeout(saving);saving=setTimeout(save,800)}
+async function act(label,fn){say(label+'...');await fn();say(label+' selesai')}
+const btn=(t,fn,w)=>el('button',{type:'button',textContent:t,onclick:()=>act(t,fn)},w);
+function field(w,k,label,opts){const l=el('label',{textContent:label},w);let i;
+if(opts){i=el('select',{},l);opts.forEach(o=>{const [v,t]=[].concat(o);el('option',{value:v,textContent:t||v},i)})}
+else i=el(k=='idea'||k=='character'||k=='keywords'?'textarea':'input',{},l);
+const d=p[k];if(typeof d=='boolean'){i.type='checkbox';i.checked=d}else{if(typeof d=='number'&&!opts)i.type='number';if(k=='subcolor')i.type='color';i.value=d}
+i.oninput=()=>{p[k]=typeof d=='boolean'?i.checked:typeof d=='number'?+i.value:i.value;touch()}}
+function picker(w,label,accept,kind,sid){const l=el('label',{textContent:label},w);el('input',{type:'file',accept,onchange:e=>act('Upload',async()=>{await save();const d=new FormData();d.append('file',e.target.files[0]);await api(`/${p.id}/upload/${kind}/${sid}`,{method:'POST',body:d});scenes()})},l)}
+const run=(path)=>async()=>{await save();p=await api(`/${p.id}/${path}`,{method:'POST'});draw()};
+async function image(s){await api(`/${p.id}/scenes/${s.id}/image`,{method:'POST'})}
+function scenes(){const w=$('s2');w.textContent='';
+p.scenes.forEach((s,i)=>{const c=el('section',{draggable:false,ondragover:e=>e.preventDefault(),ondrop:async e=>{e.preventDefault();const j=e.dataTransfer.getData('n');if(j==='')return;p.scenes.splice(i,0,...p.scenes.splice(+j,1));await save();scenes()}},w);el('div',{textContent:'☰ Seret untuk memindah',draggable:true,ondragstart:e=>e.dataTransfer.setData('n',i)},c);const sk=el('label',{textContent:'Lewati saat render '},c);el('input',{type:'checkbox',checked:s.off,onchange:e=>{s.off=e.target.checked;touch()}},sk);el('b',{textContent:'Scene '+(i+1)+' (±'+Math.ceil((s.narration+' '+s.dialog).split(/\s+/).length/2.2)+' detik)'},c);
+for(const [k,t] of [['narration','Narasi'],['dialog','Dialog'],['image_prompt','Deskripsi gambar']])el('textarea',{placeholder:t,value:s[k],rows:2,oninput:e=>{s[k]=e.target.value;touch()}},c);
+el('img',{src:`/api/projects/${p.id}/file/img_${s.id}.png?${Date.now()}`,alt:'Belum ada gambar',onload:()=>{c.dataset.img=1;filter()},onerror:e=>{e.target.hidden=true;c.dataset.img=0;filter()}},c);
+btn('Buat gambar',async()=>{await save();await image(s);scenes()},c);
+picker(c,'Upload gambar','image/*','img',s.id);picker(c,'Upload audio','audio/*','audio',s.id);
+btn('Dengar suara',async()=>{await save();const r=await fetch(`/api/projects/${p.id}/scenes/${s.id}/audio`);if(!r.ok){say((await r.json()).detail);throw 0}new Audio(URL.createObjectURL(await r.blob())).play()},c);
+btn('Tulis ulang scene',run(`scenes/${s.id}/regenerate`),c);
+const r=el('div',{className:'r'},c);
+const move=d=>async()=>{const j=i+d;if(p.scenes[j]){[p.scenes[i],p.scenes[j]]=[p.scenes[j],p.scenes[i]];await save();scenes()}};
+btn('Naik',move(-1),r);btn('Turun',move(1),r);btn('Duplikat',async()=>{await save();p.scenes.splice(i+1,0,{...s,id:Math.random().toString(36).slice(2,10)});await save();scenes()},r);btn('Hapus',async()=>{p.scenes.splice(i,1);await save();scenes()},r)});
+btn('Tambah scene',async()=>{p.scenes.push({id:Math.random().toString(36).slice(2,10),narration:'',dialog:'',image_prompt:''});await save();scenes()},w);
+btn('Buat semua gambar',async()=>{await save();for(const s of p.scenes){const r=await fetch(`/api/projects/${p.id}/file/img_${s.id}.png`);if(!r.ok)await image(s)}scenes()},w)}
+const filter=()=>{for(const c of $('s2').querySelectorAll('section'))c.hidden=$('flt').value!==''&&c.dataset.img!==$('flt').value};$('flt').onchange=filter;
+const tab=n=>[...$('nav').children].forEach((b,i)=>{b.ariaCurrent=i==n;$('t'+i).hidden=i!=n});
+['Setting','Audio','Auto','Gambar','Video'].forEach((t,i)=>el('button',{type:'button',textContent:t,onclick:()=>tab(i)},$('nav')));tab(0);
+const STYLES={'2D Ghibli':'#7fb77e,#4a78a8','Stickman Putih':'#999,#333','Sketsa Manusia Purba':'#a86b35,#4a2f1c','3D Kartun':'#ff9f68,#8b5cf6','Balok Plastik':'#e11d48,#f2b705','Dokumenter':'#56705a,#1f2a30','Lukisan Minyak':'#7a4b1f,#2b1a3d','Comic Sinematik':'#0ea5e9,#be123c','Manhwa':'#f472b6,#3b82f6'};
+function cards(w){el('p',{textContent:'Gaya visual'},w);const g=el('div',{className:'cards'},w);const own=el('input',{placeholder:'Atau tulis prompt gaya sendiri',value:STYLES[p.style]?'':p.style},w);const mark=()=>[...g.children].forEach(b=>b.classList.toggle('on',b.textContent==p.style));
+for(const [n,c] of Object.entries(STYLES))el('button',{type:'button',textContent:n,style:`background:linear-gradient(135deg,${c})`,onclick:()=>{p.style=n;own.value='';mark();touch()}},g);own.oninput=()=>{p.style=own.value;mark();touch()};mark()}
+function draw(){let w=$('s1');w.textContent='';
+field(w,'title','Nama / judul proyek');field(w,'idea','Ide');field(w,'character','Karakter dan lokasi');picker(w,'Gambar referensi karakter','image/*','ref','x');
+field(w,'keywords','Kata kunci');field(w,'audience','Target penonton');field(w,'story','Struktur cerita',['Asal-usul dan Penemuan','Awal → Proses → Jadi','Masalah → Usaha → Solusi','Perjalanan dan Petualangan','Misteri → Petunjuk → Pengungkapan','Sebab → Akibat → Pelajaran','Dokumenter Sejarah','Kisah Inspiratif','Cerita Drama']);field(w,'speech','Gaya bicara',['Normal','Santai Ngobrol','Dokumenter Serius','Misteri Menegangkan','Lucu / Komedi','POV Kamu','Fakta Cepat','Inspiratif','Dongeng Anak','Tausiyah Lembut','Drama Emosional (Dialog)']);field(w,'greet','Sapaan',['Netral','Kamu','Anda','Bro','Teman-teman','Saudara']);field(w,'scene_len','Panjang scene',[[3],[5],[8],[10],[15]]);field(w,'genre','Genre',['Fiksi','Dokumenter','Edukasi','Misteri','Komedi','Inspirasi','Dongeng']);field(w,'lang','Bahasa',['Indonesia','Sunda','Jawa']);
+cards(w);field(w,'duration','Durasi (detik)');
+btn('Kembangkan ide',run('idea'),w);btn('Inspirasi',run('idea?mode=inspirasi'),w);btn('Tulis naskah AI',run('script'),w);btn('Salin naskah',()=>navigator.clipboard.writeText(p.scenes.map(x=>`${x.narration} ${x.dialog}`).join('\n')),w);
+scenes();w=$('s3');w.textContent='';
+field(w,'voice','Suara',[['id-ID-GadisNeural','Indonesia wanita'],['id-ID-ArdiNeural','Indonesia pria'],['su-ID-TutiNeural','Sunda wanita'],['su-ID-JajangNeural','Sunda pria'],['jv-ID-SitiNeural','Jawa wanita'],['jv-ID-DimasNeural','Jawa pria']]);
+field(w,'rate','Kecepatan (%)');field(w,'pitch','Nada (Hz)');field(w,'subs','Subtitle aktif');field(w,'font','Font');field(w,'subsize','Ukuran');field(w,'subcolor','Warna');field(w,'outline','Outline');field(w,'subpos','Posisi',['bawah','tengah','atas']);
+w=$('s4');w.textContent='';field(w,'ratio','Rasio',['9:16','16:9','1:1','4:3','4:5']);field(w,'res','Resolusi',[[480,'480p'],[720,'720p'],[1080,'1080p'],[1440,'2K'],[2160,'4K (berat)']]);field(w,'fps','FPS',[[24],[25],[30],[60]]);field(w,'narvol','Volume narasi (%)');field(w,'musvol','Volume musik (%)');picker(w,'Musik latar (pakai musik berizin)','audio/*','music','x');field(w,'watermark','Watermark');field(w,'wm_text','Teks watermark');btn('Batalkan proses',()=>api(`/${p.id}/cancel`,{method:'POST'}),w);
+btn('Render MP4',async()=>{await save();await api(`/${p.id}/render`,{method:'POST'});poll()},w);el('a',{href:`/api/projects/${p.id}/file/project.zip`,textContent:'Unduh proyek (ZIP)'},w);w=$('s5');w.textContent='';el('p',{textContent:'Isi ide di Setting, lalu jalankan. Naskah dan gambar yang sudah jadi dipakai ulang. Kredit: naskah 3, gambar 2 per scene.'},w);btn('⚡ Mulai automate sekarang',async()=>{await save();await api(`/${p.id}/auto`,{method:'POST'});poll()},w);btn('Batalkan',()=>api(`/${p.id}/cancel`,{method:'POST'}),w);el('div',{id:'out'},w);poll()}
+async function poll(){clearTimeout(timer);const s=await api('/'+p.id),o=$('out');o.textContent='';p.status=s.status;
+if(s.status=='processing'){el('p',{textContent:(s.stage||'Render')+' '+s.progress+'%'},o);el('progress',{max:100,value:s.progress},o);timer=setTimeout(poll,1500)}else if(p.busy){p=await api('/'+p.id);return draw()}
+p.busy=s.status=='processing';
+if(s.status=='failed')el('p',{textContent:'Gagal: '+s.error},o);
+if(s.status=='completed'){const u=`/api/projects/${p.id}/file/`;el('video',{controls:true,src:u+'final.mp4?'+Date.now()},o);el('a',{href:u+'final.mp4',textContent:'Unduh MP4 '},o);el('a',{href:u+'voice.mp3',textContent:'Unduh audio '},o);el('a',{href:u+'final.srt',textContent:'Unduh SRT'},o)}
+s.history.slice().reverse().forEach(h=>el('small',{textContent:`${h.time} ${h.status} ${h.error}`,style:'display:block'},o))}
+async function list(){const all=await api(''),l=$('lib');l.textContent='';all.forEach(x=>el('option',{value:x.id,textContent:x.title},l));return all}
+async function open(id){if(p&&p.status!='processing'&&p.id!=id&&$('msg'))await save().catch(()=>{});p=await api('/'+id);$('lib').value=id;draw()}
+async function make(){const n=await api('',json('POST',{}));await list();open(n.id)}
+async function me(){const r=await fetch('/api/me');if(r.status==401)return location='/login';const u=await r.json();$('me').textContent=u.email+', saldo '+u.credits+' kredit'}
+$('out_').onclick=async()=>{await fetch('/api/logout',{method:'POST'});location='/login'};
+$('bye').onclick=async()=>{if(!confirm('Hapus akun dan semua proyek secara permanen?'))return;const r=await fetch('/api/me',{method:'DELETE'});if(r.ok)location='/login'};
+$('new').onclick=async()=>{if(p)await save();make()};
+$('dup').onclick=async()=>{await save();const n=await api(`/${p.id}/duplicate`,{method:'POST'});await list();open(n.id)};
+$('del').onclick=async()=>{if(!confirm('Hapus proyek ini?'))return;clearTimeout(saving);await api('/'+p.id,{method:'DELETE'});p=null;const a=await list();a.length?open(a[0].id):make()};
+$('imp').onchange=async e=>{const d=new FormData();d.append('file',e.target.files[0]);const r=await fetch('/api/import',{method:'POST',body:d}),n=await r.json();if(!r.ok)return say(n.detail);await list();open(n.id)};
+fetch('/api/status').then(r=>r.json()).then(s=>$('api').textContent=Object.entries(s).map(([k,v])=>k+': '+(v?'terpasang':'belum diatur')).join(', '));$('lib').onchange=e=>open(e.target.value);
+list().then(a=>a.length?open(a[0].id):make());
+</script></html>
